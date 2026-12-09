@@ -117,7 +117,7 @@ said after the screen under it.
 
 | | |
 |---|---|
-| `list(title, items, empty, actions, moved, find)` | A screen of `Item`s, read again from `items` at each `refresh`. `actions` is the screen's menu (Space-M or F2). `moved` hears the person's moves; `find` takes a first letter for an app that finds rows itself. Returns the `ListScreen`. |
+| `list(title, items, empty, actions, moved, find)` | A screen of `Item`s, read again from `items` at each `refresh`. `actions` is the screen's menu (Space-M or F2). `moved` hears the person's moves; `find` takes a first letter for an app that finds rows itself. A letter moves to the next row starting with it, as in the device's own lists; letters typed within a second of each other move to the row starting with them all, the row in hand where it does, and the same letter again goes on to the next. Returns the `ListScreen`. |
 | `menu(items)` | The device's menu of `MenuItem`s (submenus, letters, hot keys, the dialog sign). Gives the chosen item's `value`, or null after saying Cancel. |
 | `askLine(prompt, initial, hint, multiLine)` | An edit box with the stock box's keys. Gives its text at Enter, or null at Escape. Several lines are a form of one field with OK and Cancel. |
 | `confirm(question, default)` | Yes and No as the device's prompt buttons; Space and Backspace step between them. Escape is No. |
@@ -276,7 +276,7 @@ An app can work the frames and the display itself:
 | `output` | `HanOutputClient` (an `Output`): speech in the person's own voice settings and raw cells; `BrailleDisplay`: `say`, `silence`, `show` a `DisplayLine` in the person's table, panning with word wrap, `routed`, `selecting`, `cursorLine`. |
 | `braille` | `BrailleSettings`, the person's Global Options; `BrailleTables`, `Louis` and its `Translator`. |
 | `reading` | `deviceReading(DeviceLine, LineSettings, BrailleSigns)`: a control as the device reads it, its role's word and symbol (`ControlRole`), letter, hot key, sign and place, where the person's settings put them. |
-| `ui` | `Frame`s that take their keys and give what to say and show (`Rendered`): `ListFrame` of `Row`s, `MenuFrame` of `MenuEntry`s, `LineFrame`, `DialogFrame` over `DialogControl`s an app keeps; `Letters` and `DeviceLetters`; `Readings`; `Messages`. |
+| `ui` | `Frame`s that take their keys and give what to say and show (`Rendered`): `ListFrame` of `Row`s, `MenuFrame` of `MenuEntry`s, `LineFrame`, `DialogFrame` over `DialogControl`s an app keeps; `Letters` and `DeviceLetters` (`startsWith` says what letters typed together match); `Readings`; `Messages`. |
 | `edit` | `TextBox` and `LineEditor`, an edit box held in cells as typed; `BoxEditing`, the stock box's keys and what it says for each; `CellEcho`, `EditWords`, `Clipboard`, `SystemClipboard`. |
 
 A list without the stack, drawn and said by the app itself:
