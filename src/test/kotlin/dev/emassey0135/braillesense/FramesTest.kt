@@ -75,6 +75,40 @@ class FramesTest {
         assertEquals("apple", frame.rendered.speech)
     }
 
+    private fun apps(clock: () -> Long, missing: MutableList<Char> = mutableListOf()) = ListFrame(
+        "l", "Apps", listOf("Calendar", "Calculator", "Camera", "Clock").map { Row(it, it) }, null, "none", BY_LETTER,
+        notFound = { missing += it }, readings = READ, now = clock,
+    )
+
+    @Test fun lettersTypedWithinASecondFindTheRowStartingWithThemAll() {
+        var clock = 0L
+        val frame = apps({ clock })
+        frame.key(Key.Typed("c"))
+        assertEquals("Calculator", frame.rendered.speech)
+        clock += 300
+        frame.key(Key.Typed("a"))
+        assertEquals("the row in hand starts with ca already", "Calculator", frame.rendered.speech)
+        clock += 300
+        frame.key(Key.Typed("m"))
+        assertEquals("Camera", frame.rendered.speech)
+        clock += 1000
+        frame.key(Key.Typed("c"))
+        assertEquals("a letter after a pause starts again", "Clock", frame.rendered.speech)
+        clock += 300
+        frame.key(Key.Typed("c"))
+        assertEquals("the same letter again goes on to the next", "Calendar", frame.rendered.speech)
+    }
+
+    @Test fun anotherKeyBetweenLettersStartsTheTypingAgain() {
+        val missing = mutableListOf<Char>()
+        val frame = apps({ 0L }, missing)
+        frame.key(Key.Typed("c"))
+        frame.key(Key.Down)
+        frame.key(Key.Typed("a"))
+        assertEquals(listOf('a'), missing)
+        assertEquals("Camera", frame.rendered.speech)
+    }
+
     @Test fun aListTheAppHoldsLeavesFirstLettersToTheApp() {
         val asked = mutableListOf<Char>()
         val frame = ListFrame("l", "", listOf(Row("a", "apple"), Row("b", "banana")), null, "", BY_LETTER, findInApp = { asked += it }, readings = READ)

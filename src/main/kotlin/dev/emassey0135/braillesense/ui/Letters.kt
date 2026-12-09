@@ -15,6 +15,13 @@ public interface Letters {
     /** Where the next of [lines] starting with [letter] is, after [from], wrapping round; null for none. */
     public fun find(lines: List<String>, from: Int, letter: Char): Int?
 
+    /**
+     * Whether [line] starts with [typed], letters typed within a second of each other: how a list
+     * finds a row by more than its first letter. By default the line's text, ignoring case and the
+     * spaces before it, as [DeviceLetters.find] reads a first letter.
+     */
+    public fun startsWith(line: String, typed: String): Boolean = line.trimStart().startsWith(typed, ignoreCase = true)
+
     /** The letter each of a menu's items shows, given its title and the letter it asks for; null for one left with none. */
     public fun shortcuts(items: List<Pair<String, Char?>>): List<Char?>
 }

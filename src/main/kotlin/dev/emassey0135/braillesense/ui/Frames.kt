@@ -1,5 +1,6 @@
 package dev.emassey0135.braillesense.ui
 
+import android.os.SystemClock
 import dev.emassey0135.braillesense.edit.LineEditor
 import dev.emassey0135.braillesense.edit.TextBox
 import dev.emassey0135.braillesense.input.Key
@@ -99,7 +100,8 @@ public class Row(
 /**
  * A list as the device's own are: Space-1 and Space-4 (or the arrows) move, stopping at the ends,
  * Space-1-2-3 and Space-4-5-6 go to them, Space-1-2-6 and Space-3-4-5 a group of 32, a letter finds
- * the next row starting with it, Enter or a routing key opens the row, Space-3 and Space-6 fold it,
+ * the next row starting with it (and letters typed within a second of each other the row starting
+ * with them all, the row in hand where it does), Enter or a routing key opens the row, Space-3 and Space-6 fold it,
  * Space-D deletes it, and Enter-I or the Application key opens its actions. The row in hand
  * survives a redraw when the app gives its key again as [selected]. A row's number is read with it,
  * as the device's own lists do where Index Reporting is on.
@@ -130,8 +132,14 @@ public class ListFrame(
     private val opensNothing: () -> Unit = {},
     /** Says that this row has no actions to list. */
     private val noActions: () -> Unit = {},
+    /** The time in milliseconds, for how soon one letter follows another. */
+    private val now: () -> Long = { SystemClock.uptimeMillis() },
 ) : Frame(id) {
     private var index = rows.indexOfFirst { it.key == selected }.takeIf { it >= 0 } ?: 0
+
+    /** The letters typed just before, and when the last of them came: a letter soon after adds to them. */
+    private var typed = ""
+    private var typedAt = 0L
 
     /** The row in hand; null in an empty list. */
     public val current: Row? get() = rows.getOrNull(index)
@@ -188,25 +196,48 @@ public class ListFrame(
         }
         Key.Delete -> run { current?.delete?.invoke(); current?.delete != null }
         is Key.Cell, is Key.Typed -> run {
-            letters.letter(key)?.let { letter -> if (byLetter?.invoke(letter) != true) find(letter) }
+            val letter = letters.letter(key)
+            if (letter == null) typed = "" else if (byLetter?.invoke(letter) != true) find(letter)
             true
         }
         else -> false
-    }
+    }.also { if (key !is Key.Cell && key !is Key.Typed) typed = "" }
 
     private fun wrap(step: Int): Boolean = moveTo((index + step + rows.size) % rows.size.coerceAtLeast(1))
 
-    /** First-letter search: the app's for its main list, else the core's over these rows. */
+    /**
+     * Finding by letter: the app's for its main list, else over these rows. A letter within
+     * [TYPING_MS] of the one before adds to it: the row in hand stays where it starts with them all
+     * ([Letters.startsWith]), else the next row that does; failing that, and for a letter alone, the
+     * next row starting with the letter ([Letters.find]), so the same letter again goes on to the next.
+     */
     private fun find(letter: Char) {
         findInApp?.let { return it(letter) }
         if (rows.isEmpty()) return
-        val at = letters.find(rows.map { it.finding }, index, letter)
+        val lines = rows.map { it.finding }
+        val time = now()
+        val before = if (time - typedAt < TYPING_MS) typed else ""
+        typedAt = time
+        if (before.isNotEmpty()) {
+            val longer = before + letter
+            val at = (0 until lines.size).map { (index + it) % lines.size }.firstOrNull { letters.startsWith(lines[it], longer) }
+            if (at != null) {
+                typed = longer
+                moveTo(at)
+                return
+            }
+        }
+        val at = letters.find(lines, index, letter)
+        typed = if (at != null) letter.toString() else ""
         if (at != null) moveTo(at) else notFound(letter)
     }
 
     private companion object {
         /** How far Space-1-2-6 and Space-3-4-5 go in a list: "32/40-item group" on this device. */
         private const val GROUP = 32
+
+        /** How soon a letter must follow the one before it to add to it. */
+        private const val TYPING_MS = 1000L
     }
 }
 
