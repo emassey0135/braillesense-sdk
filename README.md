@@ -273,7 +273,7 @@ An app can work the frames and the display itself:
 |---|---|
 | `session` | `BrailleSenseSession`, and `Claim` and `KeyDelivery`: holding the keys and display only while resumed and focused, and moving a key from the binder thread to the app's. |
 | `input` | `Key`, what a press means on any screen, named by the manual's commands; `Chords.decode` (a braille-key response, the touch cursor's routing included) and `Chords.letter(dots)`; `Qwerty` and `QwertyKeyboard`, the snap-on keyboard; `HanInputClient`. |
-| `output` | `HanOutputClient` (an `Output`): speech in the person's own voice settings and raw cells, all eight dots of them with `terminalCells` (HIMS's terminal mode, for another screen reader's display); `BrailleDisplay`: `say`, `silence`, `show` a `DisplayLine` in the person's table, panning with word wrap, `routed`, `selecting`, `cursorLine`. |
+| `output` | `HanOutputClient` (an `Output`): speech in the person's own voice settings and raw cells; `BrailleDisplay`: `say`, `silence`, `show` a `DisplayLine` in the person's table, panning with word wrap, `routed`, `selecting`, `cursorLine`. |
 | `braille` | `BrailleSettings`, the person's Global Options; `BrailleTables`, `Louis` and its `Translator`. |
 | `reading` | `deviceReading(DeviceLine, LineSettings, BrailleSigns)`: a control as the device reads it, its role's word and symbol (`ControlRole`), letter, hot key, sign and place, where the person's settings put them. |
 | `ui` | `Frame`s that take their keys and give what to say and show (`Rendered`): `ListFrame` of `Row`s, `MenuFrame` of `MenuEntry`s, `LineFrame`, `DialogFrame` over `DialogControl`s an app keeps; `Letters` and `DeviceLetters` (`startsWith` says what letters typed together match); `Readings`; `Messages`. |
