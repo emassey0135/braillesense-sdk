@@ -155,6 +155,14 @@ public class HanOutputClient(
         synchronized(claim) { if (claimed) block(service) }
     }
 
+    /**
+     * Whether the cells show every dot sent, as for another screen reader's display (HIMS's terminal mode), rather than
+     * as the device's own apps show them, which drop dots 7 and 8 while Eight Dot Mode is off in Global Options. One
+     * switch for the whole device: the launcher turns it off whenever it comes to the front, so an app that turns it on
+     * turns it off again once its cells aren't in front.
+     */
+    public fun terminalCells(on: Boolean): Unit = whileClaimed("terminal") { it.setTerminalScreenReaderCell(on) }
+
     @Volatile private var selection = false
 
     override fun selecting(selecting: Boolean) {
