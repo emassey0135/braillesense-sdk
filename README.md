@@ -18,11 +18,15 @@ device's sake (see [Beside the Orbit SDK](#beside-the-orbit-sdk)).
 - **A package named `com.extra.han.*`.** The device's screen reader yields the braille keys only to
   such a package, by its name alone, and the launcher lists such apps in its Programs menu. Under
   any other name an app gets no braille keys.
-- **Android 15, arm64**: every BrailleSense 7. The library's `minSdk` is 28.
+- **Android 15, arm64**: every BrailleSense 7. The library's `minSdk` is 28. The BrailleSense 6 (the full-size H632B
+  and the Mini H620B, Android 12) works too: its own apps keep HIMS's older `com.jawon.han.*` names, which the SDK
+  uses there (`BrailleSenseModel`). Two limits on the 6: its input service numbers its calls differently past
+  `unregisterCallback` (see `IHanBrailleInputService.aidl`), and since HIMS's 9.0.85194 update its settings provider
+  answers only apps signed with HIMS's key, so the SDK keeps its default braille table instead of the person's.
 - **One APK for every display.** The SDK measures how many cells the display has as it takes the
   output (a long line wrapped by the device's service and its lines counted, `BrailleDisplay.cellsWide`)
   and pans to fit, so nothing is built per model; until the service answers it lays out 40. Measured
-  on a 40-cell unit; a 32-cell (H732B) or 20-cell one is still to be tried.
+  on a 40-cell unit and a 20-cell one (the BrailleSense 6 Mini); a 32-cell one (H732B, H632B) is still to be tried.
 - **The Android NDK**, to build liblouis. The library's `build-louis.sh` downloads liblouis' release,
   checks its hash and builds `libbraillesense-louis.so` with the NDK's clang, and gathers its tables
   into the library's assets; Gradle runs it before each build, and your APK merges both. It finds

@@ -2,15 +2,15 @@ package dev.emassey0135.braillesense.braille
 
 import android.content.Context
 import android.net.Uri
-import android.os.Build
+import dev.emassey0135.braillesense.BrailleSenseModel
 import dev.emassey0135.braillesense.reading.BrailleSigns
 import dev.emassey0135.braillesense.reading.LineSettings
 import dev.emassey0135.braillesense.reading.RolePlace
 
-internal fun settingsUri(model: String): String = when (model) {
-    "H632B", "H620B" -> "content://com.jawon.han.settings/han_settings"
-    else -> "content://com.selvashc.settingsprovider/braille_settings"
-}
+/** Where [model]'s settings provider keeps Global Options: the BrailleSense 6's under HIMS's older name. */
+internal fun settingsUri(model: String?): String =
+    if (BrailleSenseModel.isSix(model)) "content://com.jawon.han.settings/han_settings"
+    else "content://com.selvashc.settingsprovider/braille_settings"
 
 /**
  * The person's braille table, as the device has it in its settings provider (`BrailleCode`,
@@ -88,7 +88,7 @@ public class BrailleSettings(private val context: Context) {
     /** Where the settings live. */
     public companion object {
         /** The device's settings provider: Global Options, one row of name and value each. */
-        public val URI: Uri = Uri.parse(settingsUri(Build.MODEL))
+        public val URI: Uri = Uri.parse(settingsUri(android.os.Build.MODEL))
     }
 
     private fun read(name: String): String? = context.contentResolver.query(

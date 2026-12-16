@@ -17,6 +17,12 @@
 // Types must match; parameter names here are ours. Vendor method names kept
 // as-is (including the "Ingnore" spelling) only to ease cross-referencing; they
 // do not affect the wire.
+//
+// The codes are the BrailleSense 7's. A BrailleSense 6 (Android 12, its framework
+// read on an H620B) agrees on 1..4, injectKey to unregisterCallback, and differs
+// from 5 on: its 5 is printEmulatorLcd, 6..10 are lockSystemKey..setAvailableSystemKey,
+// 11 setKey2StopTTS, 14 powerOff, and so on. Call nothing past 4 there without
+// checking it first.
 package dev.emassey0135.braillesense.han;
 
 import dev.emassey0135.braillesense.han.IHanBrailleInputServiceCallback;
