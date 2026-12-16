@@ -11,6 +11,7 @@
          that picks files (`FilePicker`). Named so a package-visibility filter lets an app see them. -->
     <queries>
         <package android:name="com.jawon.han.accessibility" />
+        <provider android:authorities="com.jawon.han.settings" />
         <package android:name="com.selvashc.settingsprovider" />
         <package android:name="com.selvashc.filemanager" />
     </queries>
