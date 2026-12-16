@@ -8,6 +8,10 @@ class SettingsUriTest {
         assertEquals("content://com.jawon.han.settings/han_settings", settingsUri("H632B"))
     }
 
+    @Test fun miniUsesHanSettings() {
+        assertEquals("content://com.jawon.han.settings/han_settings", settingsUri("H620B"))
+    }
+
     @Test fun sevenAndUnknownModelsKeepTheExistingProvider() {
         for (model in listOf("H732B", "")) {
             assertEquals("content://com.selvashc.settingsprovider/braille_settings", settingsUri(model))

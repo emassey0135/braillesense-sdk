@@ -8,7 +8,7 @@ import dev.emassey0135.braillesense.reading.LineSettings
 import dev.emassey0135.braillesense.reading.RolePlace
 
 internal fun settingsUri(model: String): String = when (model) {
-    "H632B" -> "content://com.jawon.han.settings/han_settings"
+    "H632B", "H620B" -> "content://com.jawon.han.settings/han_settings"
     else -> "content://com.selvashc.settingsprovider/braille_settings"
 }
 
