@@ -30,7 +30,7 @@ and routing.
 
 # Package dev.emassey0135.braillesense.braille
 
-The person's Global Options, and liblouis in their table and grade.
+The person's Global Options (from the device, or the app's own copy where firmware 1.5 refuses them), and liblouis in their table and grade.
 
 # Package dev.emassey0135.braillesense.reading
 

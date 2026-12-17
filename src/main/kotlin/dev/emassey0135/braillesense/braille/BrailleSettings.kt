@@ -7,12 +7,39 @@ import dev.emassey0135.braillesense.reading.LineSettings
 import dev.emassey0135.braillesense.reading.RolePlace
 
 /**
- * The person's braille table, as the device has it in its settings provider (`BrailleCode`,
- * `ViewInputGrade`, `EightDotMode`), read when the app comes to the front: typing and the cells
- * follow the table they set in Global Options, and how a line reads follows the device's
- * Control Information, Hot Key Information, Announce Shortcut Keys and Index Reporting.
+ * The person's Global Options that the SDK follows ([GlobalOption]), read when the app comes to the
+ * front and as they change: typing and the cells follow the braille table they set, and how a line
+ * reads follows Control Information, Hot Key Information, Announce Shortcut Keys and Index Reporting.
+ *
+ * They are read from the first of [sources] that answers: the device's settings provider by default,
+ * which firmware 1.5 and later refuse to an app not signed by HIMS. Each time one answers, its values
+ * are kept as the app's [own] copy; when none does, that copy is read instead, which the person sets
+ * in the app's options form (`BrailleSenseUi.options`) and which starts at the device's defaults.
  */
-public class BrailleSettings(private val context: Context) {
+public class BrailleSettings(
+    context: Context,
+    /** Where the person's Global Options are read, first to last; another app's helper may come after the device. */
+    private val sources: List<OptionSource> = listOf(DeviceOptions(context)),
+    /** The app's own copy, read when no source answers. */
+    public val own: OwnOptions = OwnOptions(context),
+) {
+    /** The values in force, as the device stores them. */
+    @Volatile public var values: OptionValues = OptionValues.DEFAULTS
+        private set
+
+    /**
+     * Whether [values] are the device's own Global Options, read from one of the sources; false when
+     * none answered and the app's own copy is in force, which the person changes in the app.
+     */
+    @Volatile public var fromDevice: Boolean = false
+        private set
+
+    /**
+     * The app's own copy was [save]d: read the settings again and follow them. By default they are
+     * only read again; a session follows them as it does a change in Global Options.
+     */
+    public var onSaved: () -> Unit = { refresh() }
+
     /** The liblouis tables of the person's braille code and grade, as `BrailleTables.tables` names them. */
     @Volatile public var tables: String = BrailleTables.tables(BrailleTables.UEB, 2, false)
         private set
@@ -21,7 +48,7 @@ public class BrailleSettings(private val context: Context) {
     @Volatile public var eightDot: Boolean = false
         private set
 
-    /** How long a message stays on the cells: the device's Message Display Time. */
+    /** How long a message stays on the cells: the device's Message Display Time; 0 is Ignore, not shown on the cells at all. */
     @Volatile public var messageMillis: Long = 3_000L
         private set
 
@@ -46,7 +73,7 @@ public class BrailleSettings(private val context: Context) {
      * Denmark and Japan offer it; on the rest the setting is Off or Before, and the value it
      * starts at, 2, is Before: the device's own controls read it so.
      */
-    private val brailleAfterOffered: Boolean by lazy {
+    public val brailleAfterOffered: Boolean by lazy {
         val lang = runCatching { java.io.File("/mnt/selvas").list()?.firstOrNull { it.endsWith(".lang") } }.getOrNull().orEmpty()
         listOf("fr", "it", "da", "ja").any { lang.startsWith(it) }
     }
@@ -55,28 +82,52 @@ public class BrailleSettings(private val context: Context) {
     @Volatile public var signs: BrailleSigns = BrailleTables.signs(BrailleTables.UEB, 2)
         private set
 
-    /** Reads the settings again; what cannot be read is left as it was. */
+    /**
+     * Reads the settings again, from the first source that answers, else from the app's own copy;
+     * one that answers is kept as that copy.
+     */
     public fun refresh() {
-        runCatching {
-            val code = read("BrailleCode")?.toIntOrNull() ?: BrailleTables.UEB
-            val grade = read("ViewInputGrade")?.toIntOrNull() ?: 2
-            val eight = read("EightDotMode") == "1"
-            eightDot = eight
-            read("MessageDisplayTime")?.toLongOrNull()?.takeIf { it > 0 }?.let { messageMillis = it * 1_000L }
-            tables = BrailleTables.tables(code, grade, eight)
-            signs = BrailleTables.signs(code, grade)
-            lines = lineSettings(
-                read("ControlInformation")?.toIntOrNull() ?: 2,
-                read("VoiceControlInformation")?.toIntOrNull() ?: 2,
-                read("AnnounceShortcutKeys")?.toIntOrNull() ?: 1,
-                read("HotKeyInformation")?.toIntOrNull() ?: 1,
-                read("IndexReporting")?.toIntOrNull() ?: 1,
-                brailleAfterOffered,
-            )
-            opensOnLetter = (read("SupportShortCut")?.toIntOrNull() ?: 1) != 0
-            echo = Echo.of(read("KeyboardEcho")?.toIntOrNull() ?: 1, if (eight) 0 else grade)
-            doubleTapRoutes = (read("GestureDoubleTapCursor")?.toIntOrNull() ?: 0) != 0
+        val read = sources.firstNotNullOfOrNull { source -> runCatching { source.read() }.getOrNull() }
+        if (read != null) {
+            val device = OptionValues.of(read)
+            runCatching { own.write(device) }
+            fromDevice = true
+            follow(device)
+        } else {
+            fromDevice = false
+            follow(OptionValues.of(runCatching { own.read() }.getOrDefault(emptyMap())))
         }
+    }
+
+    /**
+     * Keeps [values] as the app's own copy, which is in force wherever the device's Global Options
+     * cannot be read, and follows them ([onSaved]). Where they can be, they stay in force.
+     */
+    public fun save(values: OptionValues) {
+        own.write(values)
+        onSaved()
+    }
+
+    private fun follow(options: OptionValues) {
+        values = options
+        val code = options[GlobalOption.BRAILLE_CODE]
+        val grade = options[GlobalOption.GRADE]
+        val eight = options[GlobalOption.EIGHT_DOT] == 1
+        eightDot = eight
+        messageMillis = options[GlobalOption.MESSAGE_TIME] * 1_000L
+        tables = BrailleTables.tables(code, grade, eight)
+        signs = BrailleTables.signs(code, grade)
+        lines = lineSettings(
+            options[GlobalOption.BRAILLE_ROLE],
+            options[GlobalOption.VOICE_ROLE],
+            options[GlobalOption.SHORTCUT_KEYS],
+            options[GlobalOption.HOT_KEYS],
+            options[GlobalOption.INDEX_REPORTING],
+            brailleAfterOffered,
+        )
+        opensOnLetter = options[GlobalOption.OPENS_ON_LETTER] != 0
+        echo = Echo.of(options[GlobalOption.KEYBOARD_ECHO], if (eight) 0 else grade)
+        doubleTapRoutes = options[GlobalOption.DOUBLE_TAP_ROUTES] != 0
     }
 
     /** Where the settings live. */
@@ -84,10 +135,6 @@ public class BrailleSettings(private val context: Context) {
         /** The device's settings provider: Global Options, one row of name and value each. */
         public val URI: Uri = Uri.parse("content://com.selvashc.settingsprovider/braille_settings")
     }
-
-    private fun read(name: String): String? = context.contentResolver.query(
-        URI, null, "name=?", arrayOf(name), null,
-    )?.use { row -> if (row.moveToFirst()) row.getString(row.getColumnIndexOrThrow("value")) else null }
 }
 
 /**
@@ -155,7 +202,8 @@ public object BrailleTables {
         13 to listOf("pl-pl-comp8.ctb", "pl-pl-comp8.ctb", "pl-pl-comp8.ctb"), // Polish
         14 to listOf("pt-pt-comp8.ctb", "pt-pt-g1.utb", "pt-pt-g2.ctb"), // Portuguese
         15 to listOf("pt-pt-comp8.ctb", "pt-pt-g1.utb", "pt-pt-g2.ctb"), // Brazilian
-        16 to listOf("nl-comp8.utb", "nl-NL-g0.utb", "nl-NL-g0.utb"), // Dutch
+        16 to listOf("nl-comp8.utb", "nl-NL-g0.utb", "nl-NL-g0.utb"), // Dutch (Classic)
+        34 to listOf("nl-comp8.utb", "nl-NL-g0.utb", "nl-NL-g0.utb"), // Dutch
         17 to listOf("nl-comp8.utb", "nl-NL-g0.utb", "nl-NL-g0.utb"), // Belgian
         18 to listOf("ga-g1.utb", "ga-g1.utb", "ga-g2.ctb"), // Irish
         19 to listOf("he-IL-comp8.utb", "he-IL.utb", "he-IL.utb"), // Hebrew
@@ -181,6 +229,9 @@ public object BrailleTables {
         }
         return BrailleSigns(open, close, dialog = "\"\"\"", pullDown = " 3o")
     }
+
+    /** Whether there are tables here for braille code [code]; one without falls to UEB. */
+    public fun has(code: Int): Boolean = code in BY_GRADE
 
     /** The table list for braille code [code] at [grade] (0 computer, 1, 2); computer braille in eight-dot mode. */
     public fun tables(code: Int, grade: Int, eightDot: Boolean): String {
