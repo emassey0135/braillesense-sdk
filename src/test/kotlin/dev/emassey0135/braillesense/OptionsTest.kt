@@ -9,6 +9,7 @@ import dev.emassey0135.braillesense.input.Key
 import dev.emassey0135.braillesense.output.BrailleDisplay
 import dev.emassey0135.braillesense.output.Output
 import dev.emassey0135.braillesense.reading.DeviceReading
+import dev.emassey0135.braillesense.ui.Action
 import dev.emassey0135.braillesense.ui.BrailleSenseUi
 import dev.emassey0135.braillesense.ui.Item
 import dev.emassey0135.braillesense.ui.Messages
@@ -140,5 +141,32 @@ class OptionsTest {
         ui.press(Key.Tab)
         assertEquals("Eight dot mode: off", last)
         assertNull(saved)
+    }
+    /** O, dots 1-3-5, as a cell's bits. */
+    private val o = 0b10101
+
+    @Test fun enterOrSpaceWithALetterRunsTheScreensMenuItemOfIt() {
+        var opened = 0
+        ui.list("Things", { listOf(Item("a", "Apple")) }, actions = { listOf(Action("Options", 'o', asks = true) { opened++ }) })
+        ui.press(Key.EnterDots(o))
+        ui.press(Key.SpaceDots(o))
+        assertEquals(2, opened)
+    }
+
+    @Test fun spaceOOpensTheOptionsOnceAndWithoutAHookIsTheAppsKey() {
+        val unhandled = mutableListOf<Key>()
+        ui.onUnhandled = { unhandled += it }
+        ui.list("Things", { listOf(Item("a", "Apple")) })
+        ui.press(Key.Options)
+        assertEquals(listOf<Key>(Key.Options), unhandled)
+        ui.onOptions = { ui.options(OptionValues.DEFAULTS, brailleAfter = true, fromDevice = false) {} }
+        ui.press(Key.Options)
+        assertTrue(last.contains("Global options dialog"))
+        val open = ui.screens.size
+        ui.press(Key.Options)
+        assertEquals("not opened again over itself", open, ui.screens.size)
+        ui.press(Key.Escape)
+        ui.press(Key.Options)
+        assertEquals("open again once closed", open, ui.screens.size)
     }
 }

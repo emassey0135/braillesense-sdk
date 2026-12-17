@@ -72,7 +72,8 @@ public data class OptionWords(
  * of the device's own Global Options, then OK and Cancel. At OK they are kept and followed at once
  * ([BrailleSettings.save]), then [saved] is called. On firmware that lets apps read the device's
  * Global Options those stay in force, and the form says so first; on 1.5 and later, which refuse
- * them, these are what the app reads by. Give the person a way to it from the app's own menu.
+ * them, these are what the app reads by. [BrailleSenseUi.on] opens it with Space-O
+ * ([BrailleSenseUi.onOptions]); give the person a way to it from the app's own menu too.
  */
 public fun BrailleSenseUi.options(settings: BrailleSettings, words: OptionWords = OptionWords(), saved: () -> Unit = {}): Unit =
     options(settings.values, settings.brailleAfterOffered, settings.fromDevice, words) { values ->
@@ -92,6 +93,8 @@ public fun BrailleSenseUi.options(
     words: OptionWords = OptionWords(),
     save: (OptionValues) -> Unit,
 ) {
+    // Already open (Space-O in the form itself): it stays the one.
+    if (optionsScreen?.let { it in screens } == true) return
     val fields = optionFields(words, brailleAfter, values)
     val shown = fields.map { field ->
         val at = field.choices.indexOfFirst { it.first == field.shown(values[field.option]) }.coerceAtLeast(0)
@@ -102,6 +105,7 @@ public fun BrailleSenseUi.options(
         if (held == null) return@form
         save(fields.fold(values) { set, field -> set.with(field.option, field.choices[held.choice(field.option.name)].first) })
     }
+    optionsScreen = top
 }
 
 /** One option as the form offers it: its [choices] as the value stored and the word for it. */

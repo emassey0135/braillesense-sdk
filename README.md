@@ -119,11 +119,12 @@ own names and values (`OptionWords` for another language), and follows what is s
 actions = { listOf(Action("Options", 'o', asks = true) { ui.options(session.settings) }) }
 ```
 
-Put it in the screen's menu (Space-M) as an Options item with the letter O: the stack runs a menu
-item's letter with Space or Enter too, so Enter-O opens it as in the device's own apps that have no
-Open. Where O is taken, as by Open in an app that opens files, call it Settings with the letter E,
-which Notepad and the Word Processor give their Settings (Enter-E). The SDK binds no key to it
-itself, so it never takes a key the app needs.
+`BrailleSenseUi.on(session)` opens it with Space-O, the program's options (`onOptions`; point it
+at the app's own settings where it has them, and put the form there). Put it in the screen's menu
+(Space-M) as well, as an Options item with the letter O: the stack runs a menu item's letter with
+Space or Enter, so Enter-O opens it too, as in the device's own apps that have no Open. Where O is
+taken, as by Open in an app that opens files, call it Settings with the letter E, which Notepad and
+the Word Processor give their Settings (Enter-E).
 
 ## The screen stack
 

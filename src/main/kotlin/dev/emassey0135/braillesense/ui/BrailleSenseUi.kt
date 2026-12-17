@@ -99,8 +99,18 @@ public class BrailleSenseUi(
     /** Exit (Space-Z): leave the app, as the device's own apps do. */
     public var onExit: () -> Unit = { onEmpty() }
 
-    /** A key no screen took and the stack has nothing for (Help, Options, Find…): the app's. */
+    /** A key no screen took and the stack has nothing for (Help, Find…): the app's. */
     public var onUnhandled: (Key) -> Unit = {}
+
+    /**
+     * Space-O (`Key.Options`, the program's options) where no frame took it. [on] makes it the
+     * options form ([options]); an app with options of its own points it there instead, and with
+     * null the key goes to [onUnhandled].
+     */
+    public var onOptions: (() -> Unit)? = null
+
+    /** The options form, while it is open, so the key that opens it does not open another. */
+    internal var optionsScreen: Screen? = null
 
     /** The line in front, for the device's LCD and an HDMI screen: what a sighted helper reads. */
     public var drawn: (String) -> Unit = {}
@@ -368,6 +378,7 @@ public class BrailleSenseUi(
             Key.Menu -> openMenu()
             Key.Escape -> back()
             Key.Exit -> onExit()
+            Key.Options -> onOptions?.invoke() ?: onUnhandled(key)
             is Key.SpaceDots -> letter(letters.letter(Key.Cell(key.dots)))
             is Key.EnterDots -> letter(letters.letter(Key.Cell(key.dots)))
             is Key.SpaceLetter -> letter(key.letter.lowercaseChar())
@@ -381,10 +392,15 @@ public class BrailleSenseUi(
         if (!screen.back()) close(screen)
     }
 
-    /** Space or Enter with a letter: the frame's, else the screen's, else nothing is on it. */
+    /**
+     * Space or Enter with a letter: the frame's, else the screen's, else the item of the screen's
+     * menu that has it (an [Action]'s letter runs it from the screen), else nothing is on it.
+     */
     private fun letter(letter: Char?) {
         if (letter == null) return
         if (frame?.pressLetter(letter) == true || top?.letter(letter) == true) return
+        val item = top?.menu().orEmpty().firstOrNull { it.children.isEmpty() && it.value != null && it.letter?.lowercaseChar() == letter }
+        if (item != null) return item.value!!.invoke()
         announce(words.nothingOnLetter(letter))
     }
 
@@ -692,6 +708,7 @@ public class BrailleSenseUi(
                 echo = { settings.echo }, messageMillis = { settings.messageMillis }, opensOnLetter = { settings.opensOnLetter },
                 letters = letters, words = words,
             )
+            ui.onOptions = { ui.options(session.settings) }
             session.onKey = ui::press
             session.onTaken = ui::front
             session.beforeSettings = ui::settle
