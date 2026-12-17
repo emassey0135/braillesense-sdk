@@ -78,6 +78,16 @@ HIMS' apps follow them for nothing; an app that draws its own cells must read an
 which `BrailleSettings` does as the app comes to the front and as the provider says they changed
 (some have a hot key that works while the app is in front).
 
+**Firmware 1.5 (December 2026) refuses them to other apps.** Its settings provider answers only apps
+signed with HIMS' own key, the system and the shell: any other app gets a `SecurityException` for
+every read and write, and the device logs `CallerSignatureGuard: blocked uid=…`. Change notices
+still arrive, but nothing can be read back, and no other service or setting gives them out. So
+`BrailleSettings` reads the device first (`DeviceOptions`, which still works on older firmware),
+keeps each answer as the app's own copy (`OwnOptions`), and on 1.5 reads that copy instead, which
+the person sets in the app's options form (`BrailleSenseUi.options`, the same names and values as
+Global Options). Another app's helper can be added as a source after the device (`OptionSource`).
+A stored -1 means the default, as the device's own code reads it.
+
 | Setting | Values | What it does |
 |---|---|---|
 | `BrailleCode`, `ViewInputGrade`, `EightDotMode` | | The person's braille table, grade and eight-dot braille. |
@@ -88,8 +98,8 @@ which `BrailleSettings` does as the app comes to the front and as the provider s
 | `HotKeyInformation` | 0 off, 1 letters (default), 2 dot patterns, 3 braille only | How a hot key is said ("Enter-n", or "Enter-dots 1-3-4-5") and shown (`ent-n`). |
 | `SupportShortCut` | 1 (default) a letter opens or runs its item, 0 it only goes to it | "Automatically Open Menus with Shortcut". |
 | `IndexReporting` | 1 on (default), 0 off | Whether a row says its place, "3/12", after its text and ahead of its role. |
-| Message Display Time | | How long a message stays on the cells before the line comes back. |
-| `GestureDoubleTapCursor` | | Whether a double tap routes. |
+| `MessageDisplayTime` | 0 Ignore, 1 to 10 seconds, 3 (default) | How long a message stays on the cells before the line comes back; Ignore puts none on the cells. |
+| `GestureDoubleTapCursor` | 0 off (default), 1 on | Whether a double tap routes. |
 
 ## How the device reads a control
 

@@ -107,6 +107,18 @@ follows them, reaches the output service, installs liblouis' tables, and turns b
 `BrailleSenseUi.on(session)` puts the screen stack over it. The SDK depends on nothing but Android:
 `launch` runs the `suspend` asks without a coroutine library (use your own scope if you have one).
 
+### Global Options on firmware 1.5
+
+From firmware 1.5 the device no longer lets an app not signed by HIMS read its Global Options. The
+SDK reads them where it can, keeps what it read as the app's own copy, and otherwise follows that
+copy (`session.settings.fromDevice` says which). Give the person a way to change it:
+`ui.options(session.settings)` opens a form of the twelve options the SDK follows, with the device's
+own names and values (`OptionWords` for another language), and follows what is saved at once.
+
+```kotlin
+actions = { listOf(Action("Options", 'o', asks = true) { ui.options(session.settings) }) }
+```
+
 ## The screen stack
 
 `BrailleSenseUi` is a stack of screens that takes the keys and does all the speaking and showing,
@@ -122,6 +134,7 @@ said after the screen under it.
 | `askLine(prompt, initial, hint, multiLine)` | An edit box with the stock box's keys. Gives its text at Enter, or null at Escape. Several lines are a form of one field with OK and Cancel. |
 | `confirm(question, default)` | Yes and No as the device's prompt buttons; Space and Backspace step between them. Escape is No. |
 | `choose(title, options, selected)` | A list to pick one of with Enter. Gives its place, or null. |
+| `options(settings)` | The app's own copy of the Global Options the SDK follows, as a form in the device's own words, saved and followed at OK: for firmware 1.5 and later, which refuse the device's own. |
 | `form(title, fields)` | A dialog of `Field.Line`, `Field.Choice`, `Field.Check` and `Field.Text`, then OK and Cancel, said "… dialog" as it opens. Tab and Shift-Tab move between controls, each read in its role. Gives `FormValues` at OK (`text(key)`, `choice(key)`, `checked(key)`, which throw for a key no field has), or null. |
 | `refresh()` | Your data changed: screens that no longer `stand` close, and the screen in front is read again, the row in hand kept by its key. Nothing is said unless the person's own key asked for the change (a check box, folding), so a sync never cuts off what is being read. |
 | `land(key)` | You moved what is in hand yourself (a row made, a row gone to): a refresh that puts `key` in hand and says the line. |
@@ -274,7 +287,7 @@ An app can work the frames and the display itself:
 | `session` | `BrailleSenseSession`, and `Claim` and `KeyDelivery`: holding the keys and display only while resumed and focused, and moving a key from the binder thread to the app's. |
 | `input` | `Key`, what a press means on any screen, named by the manual's commands; `Chords.decode` (a braille-key response, the touch cursor's routing included) and `Chords.letter(dots)`; `Qwerty` and `QwertyKeyboard`, the snap-on keyboard; `HanInputClient`. |
 | `output` | `HanOutputClient` (an `Output`): speech in the person's own voice settings and raw cells; `BrailleDisplay`: `say`, `silence`, `show` a `DisplayLine` in the person's table, panning with word wrap, `routed`, `selecting`, `cursorLine`. |
-| `braille` | `BrailleSettings`, the person's Global Options; `BrailleTables`, `Louis` and its `Translator`. |
+| `braille` | `BrailleSettings`, the person's Global Options, read from the first `OptionSource` that answers (`DeviceOptions`) or the app's own copy (`OwnOptions`), as `OptionValues` of each `GlobalOption`; `BrailleTables`, `Louis` and its `Translator`. |
 | `reading` | `deviceReading(DeviceLine, LineSettings, BrailleSigns)`: a control as the device reads it, its role's word and symbol (`ControlRole`), letter, hot key, sign and place, where the person's settings put them. |
 | `ui` | `Frame`s that take their keys and give what to say and show (`Rendered`): `ListFrame` of `Row`s, `MenuFrame` of `MenuEntry`s, `LineFrame`, `DialogFrame` over `DialogControl`s an app keeps; `Letters` and `DeviceLetters` (`startsWith` says what letters typed together match); `Readings`; `Messages`. |
 | `edit` | `TextBox` and `LineEditor`, an edit box held in cells as typed; `BoxEditing`, the stock box's keys and what it says for each; `CellEcho`, `EditWords`, `Clipboard`, `SystemClipboard`. |

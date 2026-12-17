@@ -43,7 +43,10 @@ public class BrailleSenseSession(
     private val logsKeys = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
     private val main = Handler(Looper.getMainLooper())
 
-    /** The person's Global Options, read again as the app comes to the front and as they change. */
+    /**
+     * The person's Global Options, read again as the app comes to the front and as they change; on
+     * firmware that refuses them, the app's own copy, set in `BrailleSenseUi.options`.
+     */
     public val settings: BrailleSettings = BrailleSettings(context)
 
     /** Speech and the cells, through the device's output service. */
@@ -113,6 +116,14 @@ public class BrailleSenseSession(
 
     private val changed = object : ContentObserver(main) {
         override fun onChange(selfChange: Boolean) {
+            readSettings()
+            if (claim.holding) onSettingsChanged()
+        }
+    }
+
+    init {
+        // The app's own copy saved (its options form): followed as a change in Global Options is.
+        settings.onSaved = {
             readSettings()
             if (claim.holding) onSettingsChanged()
         }

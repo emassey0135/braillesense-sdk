@@ -7,13 +7,15 @@ import dev.emassey0135.braillesense.session.BrailleSenseSession
 import dev.emassey0135.braillesense.ui.Action
 import dev.emassey0135.braillesense.ui.BrailleSenseUi
 import dev.emassey0135.braillesense.ui.Item
+import dev.emassey0135.braillesense.ui.options
 
 /**
  * A list of fruit: Enter on one says it, Enter-I on one offers Delete, and Space-M offers Add, which
- * asks for a name and a size. Escape on the list, or Exit, leaves.
+ * asks for a name and a size, and Options, the Global options the app follows where the device's
+ * own cannot be read. Escape on the list, or Exit, leaves.
  */
 class MainActivity : Activity() {
-    private val session by lazy { BrailleSenseSession(this, BuildConfig.VERSION_NAME) }
+    private val session by lazy { BrailleSenseSession(this, BuildConfig.VERSION_NAME, trace = BuildConfig.DEBUG, tag = "SampleOutput") }
     private lateinit var ui: BrailleSenseUi
     private val fruit = mutableListOf("Apple", "Banana", "Cherry")
 
@@ -29,7 +31,12 @@ class MainActivity : Activity() {
                     Item(name, name, open = { ui.announce(name) }, actions = listOf(Action("Delete", 'd', asks = true) { remove(name) }))
                 }
             },
-            actions = { listOf(Action("Add", 'a', asks = true) { add() }) },
+            actions = {
+                listOf(
+                    Action("Add", 'a', asks = true) { add() },
+                    Action("Options", 'o', asks = true) { ui.options(session.settings) },
+                )
+            },
         )
     }
 
