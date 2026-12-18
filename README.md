@@ -1,6 +1,7 @@
 # BrailleSense SDK (unofficial)
 
-An Android library for apps that speak and write braille themselves on the **HIMS BrailleSense 7**.
+An Android library for apps that speak and write braille themselves on the **HIMS BrailleSense 7**
+and **BrailleSense 6**.
 With it an app takes the braille keys and the snap-on QWERTY keyboard while it is in front, speaks
 in the person's own voice, and puts cells on the display in their braille table. Its lists, menus,
 edit boxes and dialogs read, move and echo like the device's own, following the person's Global
@@ -20,10 +21,9 @@ device's sake (see [Beside the Orbit SDK](#beside-the-orbit-sdk)).
   any other name an app gets no braille keys.
 - **Android 15, arm64**: every BrailleSense 7. The library's `minSdk` is 28. The BrailleSense 6 (the full-size H632B
   and the Mini H620B, Android 12) works too: its own apps keep HIMS's older `com.jawon.han.*` names, which the SDK
-  uses there (`BrailleSenseModel`). Two limits on the 6: its input service numbers its calls differently past
-  `unregisterCallback` (see `IHanBrailleInputService.aidl`), and since HIMS's 9.0.85194 update its settings provider
-  answers only apps signed with HIMS's key, as the 7's does from firmware 1.5, so the SDK follows the app's own copy
-  of Global Options there (see [Global Options on firmware 1.5](#global-options-on-firmware-15)).
+  uses there (`BrailleSenseModel`). Its input service numbers its calls differently past `unregisterCallback`,
+  which matters only to an app that calls it itself (see `IHanBrailleInputService.aidl`). Where either model
+  refuses its Global Options, see [When the device refuses its Global Options](#when-the-device-refuses-its-global-options).
 - **One APK for every display.** The SDK measures how many cells the display has as it takes the
   output (a long line wrapped by the device's service and its lines counted, `BrailleDisplay.cellsWide`)
   and pans to fit, so nothing is built per model; until the service answers it lays out 40. Measured
@@ -57,8 +57,8 @@ On its own the repository is a Gradle build too: the library at the root and `sa
 
 ## Quick start
 
-`sample/` is this app, built by CI: a list of fruit, with Add on the screen's menu and Delete on
-each row's.
+`sample/` is this app, built by CI: a list of fruit, with Add and Options on the screen's menu and
+Delete on each row's.
 
 ```kotlin
 class MainActivity : Activity() {
@@ -75,10 +75,15 @@ class MainActivity : Activity() {
             "Fruit",
             items = {
                 fruit.map { name ->
-                    Item(name, name, open = { ui.message(name) }, actions = listOf(Action("Delete", 'd', asks = true) { remove(name) }))
+                    Item(name, name, open = { ui.announce(name) }, actions = listOf(Action("Delete", 'd', asks = true) { remove(name) }))
                 }
             },
-            actions = { listOf(Action("Add", 'a', asks = true) { add() }) },
+            actions = {
+                listOf(
+                    Action("Add", 'a', asks = true) { add() },
+                    Action("Options", 'o', asks = true) { ui.options(session.settings) },
+                )
+            },
         )
     }
 
@@ -112,18 +117,19 @@ follows them, reaches the output service, installs liblouis' tables, and turns b
 `BrailleSenseUi.on(session)` puts the screen stack over it. The SDK depends on nothing but Android:
 `launch` runs the `suspend` asks without a coroutine library (use your own scope if you have one).
 
-### Global Options on firmware 1.5
+### When the device refuses its Global Options
 
-From firmware 1.5 the device no longer lets an app not signed by HIMS read its Global Options, nor
-does a BrailleSense 6 from HIMS's 9.0.85194 update. The
-SDK reads them where it can, keeps what it read as the app's own copy, and otherwise follows that
-copy (`session.settings.fromDevice` says which). Give the person a way to change it:
-`ui.options(session.settings)` opens a form of the twelve options the SDK follows, with the device's
-own names and values (`OptionWords` for another language), and follows what is saved at once.
-
-```kotlin
-actions = { listOf(Action("Options", 'o', asks = true) { ui.options(session.settings) }) }
-```
+From firmware 1.5 the BrailleSense 7 no longer lets an app not signed by HIMS read its Global
+Options, nor does the BrailleSense 6 from HIMS's 9.0.85194 update. The SDK follows twelve of them:
+the Braille Code, View/Input grade and Eight dot mode; Message display time; where Braille and
+Voice Control information put a control's role ("list item", "button"); Keyboard echo; Index
+Reporting; Hot key information; Announce shortcut keys; Automatically Open Menus with Shortcut;
+and Double Tap to route the cursor ([docs/DEVICE.md](docs/DEVICE.md) says what each does). It
+reads them where it can, keeps what it read as the app's own copy, and otherwise follows that copy
+(`session.settings.fromDevice` says which). Give the person a way to change it:
+`ui.options(session.settings)`, the quick start's Options, opens a form of the twelve with the
+device's own names and values (`OptionWords` for another language), and follows what is saved at
+once.
 
 `BrailleSenseUi.on(session)` opens it with Space-O, the program's options (`onOptions`; point it
 at the app's own settings where it has them, and put the form there). Put it in the screen's menu
@@ -147,7 +153,7 @@ said after the screen under it.
 | `askLine(prompt, initial, hint, multiLine)` | An edit box with the stock box's keys. Gives its text at Enter, or null at Escape. Several lines are a form of one field with OK and Cancel. |
 | `confirm(question, default)` | Yes and No as the device's prompt buttons; Space and Backspace step between them. Escape is No. |
 | `choose(title, options, selected)` | A list to pick one of with Enter. Gives its place, or null. |
-| `options(settings)` | The app's own copy of the Global Options the SDK follows, as a form in the device's own words, saved and followed at OK: for firmware 1.5 and later, which refuse the device's own. |
+| `options(settings)` | The app's own copy of the Global Options the SDK follows, as a form in the device's own words, saved and followed at OK: for a device that refuses its own (see above). |
 | `form(title, fields)` | A dialog of `Field.Line`, `Field.Choice`, `Field.Check` and `Field.Text`, then OK and Cancel, said "… dialog" as it opens. Tab and Shift-Tab move between controls, each read in its role. Gives `FormValues` at OK (`text(key)`, `choice(key)`, `checked(key)`, which throw for a key no field has), or null. |
 | `refresh()` | Your data changed: screens that no longer `stand` close, and the screen in front is read again, the row in hand kept by its key. Nothing is said unless the person's own key asked for the change (a check box, folding), so a sync never cuts off what is being read. |
 | `land(key)` | You moved what is in hand yourself (a row made, a row gone to): a refresh that puts `key` in hand and says the line. |
