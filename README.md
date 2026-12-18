@@ -22,7 +22,8 @@ device's sake (see [Beside the Orbit SDK](#beside-the-orbit-sdk)).
   and the Mini H620B, Android 12) works too: its own apps keep HIMS's older `com.jawon.han.*` names, which the SDK
   uses there (`BrailleSenseModel`). Two limits on the 6: its input service numbers its calls differently past
   `unregisterCallback` (see `IHanBrailleInputService.aidl`), and since HIMS's 9.0.85194 update its settings provider
-  answers only apps signed with HIMS's key, so the SDK keeps its default braille table instead of the person's.
+  answers only apps signed with HIMS's key, as the 7's does from firmware 1.5, so the SDK follows the app's own copy
+  of Global Options there (see [Global Options on firmware 1.5](#global-options-on-firmware-15)).
 - **One APK for every display.** The SDK measures how many cells the display has as it takes the
   output (a long line wrapped by the device's service and its lines counted, `BrailleDisplay.cellsWide`)
   and pans to fit, so nothing is built per model; until the service answers it lays out 40. Measured
@@ -113,7 +114,8 @@ follows them, reaches the output service, installs liblouis' tables, and turns b
 
 ### Global Options on firmware 1.5
 
-From firmware 1.5 the device no longer lets an app not signed by HIMS read its Global Options. The
+From firmware 1.5 the device no longer lets an app not signed by HIMS read its Global Options, nor
+does a BrailleSense 6 from HIMS's 9.0.85194 update. The
 SDK reads them where it can, keeps what it read as the app's own copy, and otherwise follows that
 copy (`session.settings.fromDevice` says which). Give the person a way to change it:
 `ui.options(session.settings)` opens a form of the twelve options the SDK follows, with the device's

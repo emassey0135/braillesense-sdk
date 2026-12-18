@@ -73,7 +73,8 @@ for a developer without a device on the desk, and for anyone working below the s
 ## Global Options
 
 They are one set of values for the whole device, in
-`content://com.selvashc.settingsprovider/braille_settings` as name and value. The stock widgets in
+`content://com.selvashc.settingsprovider/braille_settings` as name and value (on a BrailleSense 6,
+`content://com.jawon.han.settings/han_settings`, with the same names and values). The stock widgets in
 HIMS' apps follow them for nothing; an app that draws its own cells must read and apply each one,
 which `BrailleSettings` does as the app comes to the front and as the provider says they changed
 (some have a hot key that works while the app is in front).
@@ -86,6 +87,8 @@ still arrive, but nothing can be read back, and no other service or setting give
 keeps each answer as the app's own copy (`OwnOptions`), and on 1.5 reads that copy instead, which
 the person sets in the app's options form (`BrailleSenseUi.options`, the same names and values as
 Global Options). Another app's helper can be added as a source after the device (`OptionSource`).
+A BrailleSense 6 refuses them in the same way from HIMS's 9.0.85194 update, and the SDK reads it
+the same way.
 A stored -1 means the default, as the device's own code reads it.
 
 | Setting | Values | What it does |
