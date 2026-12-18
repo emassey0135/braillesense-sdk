@@ -11,7 +11,10 @@
          that picks files (`FilePicker`). Named so a package-visibility filter lets an app see them. -->
     <queries>
         <package android:name="com.jawon.han.accessibility" />
+        <provider android:authorities="com.jawon.han.settings" />
         <package android:name="com.selvashc.settingsprovider" />
         <package android:name="com.selvashc.filemanager" />
+        <!-- The same on a BrailleSense 6, under HIMS's older names (`BrailleSenseModel`). -->
+        <package android:name="com.jawon.han.filemanager" />
     </queries>
 </manifest>

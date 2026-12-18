@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.StrictMode
+import dev.emassey0135.braillesense.BrailleSenseModel
 import java.io.File
 
 /**
@@ -32,17 +33,15 @@ import java.io.File
  * it, which Android refuses to send from an app unless [launch] lets it for that one start.
  */
 public object FilePicker {
-    /** The File Manager's package. */
-    public const val PACKAGE: String = "com.selvashc.filemanager"
+    /** The File Manager's package: `com.selvashc.filemanager`, or HIMS's older `com.jawon.han.filemanager` on a BrailleSense 6. */
+    public val PACKAGE: String get() = packageOf(BrailleSenseModel.six)
 
     /** The File Manager's picker, which the device's apps name rather than find by its actions. */
-    public val COMPONENT: ComponentName get() = ComponentName(PACKAGE, ACTIVITY)
+    public val COMPONENT: ComponentName get() = ComponentName(PACKAGE, "$PACKAGE.picker.PickerActivity")
 
-    internal const val ACTIVITY = "com.selvashc.filemanager.picker.PickerActivity"
-    internal const val PICK_FILE = "com.selvashc.ACTION_PICK_FILE"
-    internal const val SAVE_FILE = "com.selvashc.ACTION_SAVE_FILE"
-    internal const val PICK_FOLDER = "com.selvashc.ACTION_PICK_FOLDER"
-    internal const val FILE_TYPE_AND_NAME = "com.selvashc.category.FILE_TYPE_AND_NAME"
+    /** The package, actions and categories are named alike on both models, under each one's prefix. */
+    private fun prefix(six: Boolean) = if (six) "com.jawon.han" else "com.selvashc"
+    internal fun packageOf(six: Boolean) = if (six) "com.jawon.han.filemanager" else "com.selvashc.filemanager"
     internal const val EXTENSIONS = "exts"
     internal const val FOCUSED_FILE = "focused_file"
     internal const val FILE_TYPE = "current_type"
@@ -110,7 +109,8 @@ public object FilePicker {
     }
 
     /** [request] as the File Manager reads it, as the device's own apps put it. */
-    internal fun call(request: FileRequest): PickerCall {
+    internal fun call(request: FileRequest, six: Boolean = BrailleSenseModel.six): PickerCall {
+        val prefix = prefix(six)
         val offered = request.offered
         val extras = buildMap<String, Extra> {
             request.title?.takeIf { it.isNotBlank() }?.let { put(TITLE, Extra.Text(it)) }
@@ -128,13 +128,13 @@ public object FilePicker {
         }
         return PickerCall(
             action = when (request.kind) {
-                PickKind.OPEN_FILE -> PICK_FILE
-                PickKind.SAVE_FILE -> SAVE_FILE
-                PickKind.OPEN_FOLDER -> PICK_FOLDER
+                PickKind.OPEN_FILE -> "$prefix.ACTION_PICK_FILE"
+                PickKind.SAVE_FILE -> "$prefix.ACTION_SAVE_FILE"
+                PickKind.OPEN_FOLDER -> "$prefix.ACTION_PICK_FOLDER"
             },
             folder = request.startIn?.takeIf { it.isNotBlank() }?.trimEnd('/') ?: DOCUMENTS,
             // A file is picked by its type and name, as the Notepad asks; a folder is not.
-            categories = if (request.kind == PickKind.OPEN_FOLDER) emptyList() else listOf(FILE_TYPE_AND_NAME),
+            categories = if (request.kind == PickKind.OPEN_FOLDER) emptyList() else listOf("$prefix.category.FILE_TYPE_AND_NAME"),
             // Gone from the recent apps once it answers, as the device's apps start it.
             flags = Intent.FLAG_ACTIVITY_NO_HISTORY,
             extras = extras,

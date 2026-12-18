@@ -44,6 +44,16 @@ class FilePickerTest {
         assertNull(call.extras["exts"])
     }
 
+    @Test fun aBrailleSense6AsksItsFileManagerByHimsOlderNames() {
+        val open = FilePicker.call(FileRequest(PickKind.OPEN_FILE), six = true)
+        assertEquals("com.jawon.han.ACTION_PICK_FILE", open.action)
+        assertEquals(listOf("com.jawon.han.category.FILE_TYPE_AND_NAME"), open.categories)
+        assertEquals("com.jawon.han.ACTION_SAVE_FILE", FilePicker.call(FileRequest(PickKind.SAVE_FILE), six = true).action)
+        assertEquals("com.jawon.han.ACTION_PICK_FOLDER", FilePicker.call(FileRequest(PickKind.OPEN_FOLDER), six = true).action)
+        assertEquals("com.jawon.han.filemanager", FilePicker.packageOf(true))
+        assertEquals("com.selvashc.filemanager", FilePicker.packageOf(false))
+    }
+
     @Test fun theAnswerIsTheFirstOfItsListElseItsPath() {
         assertEquals(PickedFile("/storage/emulated/0/a.json"), FilePicker.picked("/storage/emulated/0/b.json", listOf("/storage/emulated/0/a.json")))
         assertEquals(PickedFile("/storage/emulated/0/b.json"), FilePicker.picked("/storage/emulated/0/b.json", null))

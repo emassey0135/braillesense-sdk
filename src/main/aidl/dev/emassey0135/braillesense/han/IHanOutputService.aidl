@@ -10,6 +10,8 @@
 //   * Transaction codes are positional: AIDL assigns FIRST_CALL_TRANSACTION + N in
 //     source order. The method ORDER below reproduces the observed codes 1..38.
 //     Parameter TYPES must match; parameter NAMES are ours and do not affect the wire.
+//   * A BrailleSense 6 (Android 12, read on an H620B) has the same 1..31 and none of
+//     32..38 (skipSaveBraille to enableSkipAnotherMessage).
 package dev.emassey0135.braillesense.han;
 
 import dev.emassey0135.braillesense.han.HanOutput;

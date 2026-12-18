@@ -2,9 +2,15 @@ package dev.emassey0135.braillesense.braille
 
 import android.content.Context
 import android.net.Uri
+import dev.emassey0135.braillesense.BrailleSenseModel
 import dev.emassey0135.braillesense.reading.BrailleSigns
 import dev.emassey0135.braillesense.reading.LineSettings
 import dev.emassey0135.braillesense.reading.RolePlace
+
+/** Where [model]'s settings provider keeps Global Options: the BrailleSense 6's under HIMS's older name. */
+internal fun settingsUri(model: String?): String =
+    if (BrailleSenseModel.isSix(model)) "content://com.jawon.han.settings/han_settings"
+    else "content://com.selvashc.settingsprovider/braille_settings"
 
 /**
  * The person's Global Options that the SDK follows ([GlobalOption]), read when the app comes to the
@@ -133,7 +139,7 @@ public class BrailleSettings(
     /** Where the settings live. */
     public companion object {
         /** The device's settings provider: Global Options, one row of name and value each. */
-        public val URI: Uri = Uri.parse("content://com.selvashc.settingsprovider/braille_settings")
+        public val URI: Uri = Uri.parse(settingsUri(android.os.Build.MODEL))
     }
 }
 
